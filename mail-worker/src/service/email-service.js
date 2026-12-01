@@ -1302,8 +1302,17 @@ const emailService = {
 
 		const batchSize = 95;
 
+		// EVN: only clean routine "success" reports; failures, warnings,
+		// errors and every other email are kept.
+		const cleanSubjects = ['[Success]', 'has been completed', ' - Healthy'];
+		const keepSubjects = ['Fail', 'Warn', 'Error'];
+
 		while (true) {
-			const conditions = [lt(email.createTime, cutoff)];
+			const conditions = [
+				lt(email.createTime, cutoff),
+				or(...cleanSubjects.map(s => like(email.subject, `%${s}%`))),
+				...keepSubjects.map(s => sql`${email.subject} NOT LIKE ${`%${s}%`}`)
+			];
 			if (excludeUserIds.length) {
 				conditions.push(notInArray(email.userId, excludeUserIds));
 			}
